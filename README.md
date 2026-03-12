@@ -37,7 +37,7 @@ The general direction is to decode raw sensor data, group it per aircraft, and b
 | **Name**          | OpenSky Network — Raw Mode S / ADS-B Messages              |
 | **Format**        | Apache Avro (schema: `org.opensky.avro.v2`)                |
 | **Origin**        | OpenSky Network                                            |
-| **URL**           | https://opensky-network.org                                |
+| **URL**           | https://opensky-network.org/datasets/#raw/                 |
 | **License**       | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) |
 | **Time window**   | 2017-01-09 16:00:00 UTC                                    |
 | **Receiver type** | dump1090 (open-source ADS-B decoder)                       |
