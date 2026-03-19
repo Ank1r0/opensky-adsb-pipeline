@@ -10,8 +10,15 @@ from scripts.data_acquisition.acquire import (
     check_and_create_sample,
 )
 from scripts.data_validation.validate import run_validation
+from scripts.data_analysis.trajectory import (
+    stream_position_messages,
+    decode_positions,
+    save_trajectories,
+    print_summary,
+)
+from scripts.config import get_sample_path, TRAJECTORIES_DIR
 
-DEFAULT_VALUE = 15_000
+DEFAULT_VALUE = 100_000
 
 if __name__ == "__main__":
     print("=== Pipeline Start ===\n")
@@ -23,5 +30,17 @@ if __name__ == "__main__":
 
     print("\n--- Step 2: Data Validation ---")
     run_validation(DEFAULT_VALUE)
+
+    print("\n--- Step 3: Trajectory Reconstruction ---")
+    sample_path = get_sample_path(DEFAULT_VALUE)
+    output_csv = TRAJECTORIES_DIR / f"trajectories_sample_{DEFAULT_VALUE}.csv"
+
+    messages = stream_position_messages(sample_path)
+    if messages:
+        trajectories = decode_positions(messages)
+        print_summary(trajectories)
+        save_trajectories(trajectories, output_csv)
+    else:
+        print("No position messages found — skipping trajectory output.")
 
     print("\n=== Pipeline Complete ===")

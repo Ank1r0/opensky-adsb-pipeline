@@ -48,11 +48,14 @@ def decode_raw_messages(df: pd.DataFrame) -> pd.DataFrame:
     print("Decoding raw messages...")
 
     with tqdm(total=len(df), desc="Decoding", unit="rows") as bar:
+
         def decode_with_progress(raw):
             bar.update(1)
             return decode_message(raw)
 
-        decoded = df["rawMessage"].apply(lambda raw: pd.Series(decode_with_progress(raw)))
+        decoded = df["rawMessage"].apply(
+            lambda raw: pd.Series(decode_with_progress(raw))
+        )
 
     df_decoded = df.drop(columns=["rawMessage"]).join(decoded)
     print(f"✓ Decoding complete\n")
@@ -75,7 +78,11 @@ def check_duplicates(df: pd.DataFrame) -> dict:
     """Check for full-row duplicates and rawMessage duplicates."""
     # rawMessage is already decoded out, so check on the original key columns
     full_dupes = int(df.duplicated().sum())
-    icao_time_dupes = int(df.duplicated(subset=["ICAO", "timeAtServer"]).sum()) if "ICAO" in df.columns else 0
+    icao_time_dupes = (
+        int(df.duplicated(subset=["ICAO", "timeAtServer"]).sum())
+        if "ICAO" in df.columns
+        else 0
+    )
     return {"full_row": full_dupes, "icao_and_time": icao_time_dupes}
 
 
@@ -85,7 +92,9 @@ def check_ranges(df: pd.DataFrame) -> dict:
 
     # Jan 9 2017 roughly spans unix 1483920000 – 1483963200
     if "timeAtServer" in df.columns:
-        bad_ts = int(df["timeAtServer"].between(1_483_900_000, 1_484_000_000).eq(False).sum())
+        bad_ts = int(
+            df["timeAtServer"].between(1_483_900_000, 1_484_000_000).eq(False).sum()
+        )
         issues["timeAtServer_out_of_range"] = bad_ts
 
     if "sensorLatitude" in df.columns:
@@ -102,7 +111,9 @@ def check_ranges(df: pd.DataFrame) -> dict:
 def check_decode_quality(df: pd.DataFrame) -> dict:
     """Check decode success rate and DF value distribution."""
     total = len(df)
-    decode_errors = int(df["DecodeError"].notna().sum()) if "DecodeError" in df.columns else 0
+    decode_errors = (
+        int(df["DecodeError"].notna().sum()) if "DecodeError" in df.columns else 0
+    )
     success = total - decode_errors
 
     df_distribution = {}
@@ -146,7 +157,9 @@ def print_report(missing: dict, duplicates: dict, ranges: dict, decode: dict) ->
 
     print(f"\n[4] Decode Quality")
     print(f"  Total rows        : {decode['total']:,}")
-    print(f"  Decoded OK        : {decode['decoded_ok']:,}  ({decode['success_rate_pct']:.1f}%)")
+    print(
+        f"  Decoded OK        : {decode['decoded_ok']:,}  ({decode['success_rate_pct']:.1f}%)"
+    )
     print(f"  Decode errors     : {decode['decode_errors']:,}")
     print(f"  DF distribution   :")
     for df_val, count in decode["df_distribution"].items():
@@ -173,4 +186,4 @@ if __name__ == "__main__":
     print("=== Data Validation ===\n")
 
     # Change n_rows to None to validate the full sample
-    run_validation(sample_size=DEFAULT_SAMPLE_SIZE, n_rows=100)
+    run_validation(sample_size=DEFAULT_SAMPLE_SIZE, n_rows=None)
