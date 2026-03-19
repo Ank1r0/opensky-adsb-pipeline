@@ -19,9 +19,16 @@ All steps are idempotent — re-running the pipeline does not re-download or re-
 | Full dataset (compressed) | `data/20170109_16_anonymized.avro.bz2` |
 | Full dataset (extracted) | `data/20170109_16_anonymized.avro` |
 | Sample file | `data_examples/sample_100000.avro` |
+| Decoded sample (15 rows) | `data_examples/decoded_sample_15rows.csv` |
 | Trajectory CSV | `data_examples/trajectories/trajectories_sample_100000.csv` |
 
 The `data_examples/` folder contains representative samples that can be inspected without downloading the full dataset.
+
+The decoded sample (`decoded_sample_15rows.csv`) shows 15 fully decoded rows with all raw Avro fields and the fields extracted from `rawMessage` by `pyModeS` (ICAO, DF, TypeCode, Altitude, Speed, etc.). This file provides a quick human-readable view of the complete data structure. It can be regenerated with:
+
+```bash
+python scripts/generate_decoded_sample.py
+```
 
 ## 2. Preliminary Data Quality Evaluation
 
