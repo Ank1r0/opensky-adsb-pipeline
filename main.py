@@ -17,6 +17,7 @@ from scripts.data_analysis.trajectory import (
     print_summary,
 )
 from scripts.config import get_sample_path, TRAJECTORIES_DIR
+from scripts.azure_storage.upload import run_azure_upload
 
 DEFAULT_VALUE = 100_000
 
@@ -42,5 +43,8 @@ if __name__ == "__main__":
         save_trajectories(trajectories, output_csv)
     else:
         print("No position messages found — skipping trajectory output.")
+
+    print("\n--- Step 4: Azure Storage Upload ---")
+    run_azure_upload()
 
     print("\n=== Pipeline Complete ===")

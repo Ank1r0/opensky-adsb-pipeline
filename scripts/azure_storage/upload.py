@@ -99,6 +99,33 @@ def upload_file(client: BlobServiceClient, container: str, local_path: Path, blo
     print(f"  ✓  Done: {blob_name}")
 
 
+# ── pipeline entry point ───────────────────────────────────────────────────────
+
+def run_azure_upload() -> None:
+    """
+    Called from main.py (Step 4).
+    Checks whether both dataset files are already present in Azure and skips
+    them if so. If AZURE_STORAGE_CONNECTION_STRING is not set, the step is
+    skipped with a warning so the rest of the pipeline is unaffected.
+    """
+    load_dotenv()
+    conn_str = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
+    if not conn_str:
+        print("  ⚠  AZURE_STORAGE_CONNECTION_STRING not set — skipping Azure upload.")
+        print("     Copy .env.example to .env and fill in your key to enable this step.")
+        return
+
+    container = os.getenv("AZURE_CONTAINER_NAME", "opensky-data")
+    client = BlobServiceClient.from_connection_string(conn_str)
+
+    print(f"  Account  : openskys22734")
+    print(f"  Container: {container}")
+    print()
+
+    for key in ["bz2", "avro"]:
+        upload_file(client, container, FILES[key], BLOB_NAMES[key])
+
+
 # ── main ───────────────────────────────────────────────────────────────────────
 
 def main() -> None:
