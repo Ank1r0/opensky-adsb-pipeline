@@ -5,7 +5,6 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve() / "scripts"))
 
 from scripts.data_acquisition.acquire import (
-    check_and_download,
     check_and_extract,
     check_and_create_sample,
 )
@@ -18,6 +17,7 @@ from scripts.data_analysis.trajectory import (
 )
 from scripts.config import get_sample_path, TRAJECTORIES_DIR
 from scripts.azure_storage.upload import run_azure_upload
+from scripts.azure_storage.download import run_azure_download
 
 DEFAULT_VALUE = 100_000
 
@@ -25,7 +25,7 @@ if __name__ == "__main__":
     print("=== Pipeline Start ===\n")
 
     print("--- Step 1: Data Acquisition ---")
-    check_and_download()
+    run_azure_download()
     check_and_extract()
     check_and_create_sample(DEFAULT_VALUE)
 

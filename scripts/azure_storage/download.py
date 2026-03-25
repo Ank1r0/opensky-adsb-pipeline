@@ -24,23 +24,24 @@ from dotenv import load_dotenv
 from tqdm import tqdm
 
 # ── paths ──────────────────────────────────────────────────────────────────────
-ROOT = Path(__file__).resolve().parent.parent.parent   # s22734/
+ROOT = Path(__file__).resolve().parent.parent.parent  # s22734/
 DATA_DIR = ROOT / "data"
 
 BLOB_NAMES = {
-    "bz2":  "raw/20170109_16_anonymized.avro.bz2",
+    "bz2": "raw/20170109_16_anonymized.avro.bz2",
     "avro": "raw/20170109_16_anonymized.avro",
 }
 
 LOCAL_PATHS = {
-    "bz2":  DATA_DIR / "20170109_16_anonymized.avro.bz2",
+    "bz2": DATA_DIR / "20170109_16_anonymized.avro.bz2",
     "avro": DATA_DIR / "20170109_16_anonymized.avro",
 }
 
-CHUNK_SIZE = 4 * 1024 * 1024   # 4 MB
+CHUNK_SIZE = 4 * 1024 * 1024  # 4 MB
 
 
 # ── helpers ────────────────────────────────────────────────────────────────────
+
 
 def _get_client() -> BlobServiceClient:
     load_dotenv()
@@ -53,7 +54,9 @@ def _get_client() -> BlobServiceClient:
     return BlobServiceClient.from_connection_string(conn_str)
 
 
-def download_file(client: BlobServiceClient, container: str, blob_name: str, local_path: Path) -> None:
+def download_file(
+    client: BlobServiceClient, container: str, blob_name: str, local_path: Path
+) -> None:
     """Download a single blob with a progress bar."""
     blob_client = client.get_blob_client(container=container, blob=blob_name)
 
@@ -66,11 +69,15 @@ def download_file(client: BlobServiceClient, container: str, blob_name: str, loc
 
     # Skip if already downloaded and same size
     if local_path.exists() and local_path.stat().st_size == blob_size:
-        print(f"  ✓  {local_path.name} already exists ({blob_size / 1e9:.2f} GB), skipping.")
+        print(
+            f"  ✓  {local_path.name} already exists ({blob_size / 1e9:.2f} GB), skipping."
+        )
         return
 
     local_path.parent.mkdir(parents=True, exist_ok=True)
-    print(f"  ↓  Downloading {blob_name}  ({blob_size / 1e9:.2f} GB) → {local_path.name}")
+    print(
+        f"  ↓  Downloading {blob_name}  ({blob_size / 1e9:.2f} GB) → {local_path.name}"
+    )
 
     stream = blob_client.download_blob(max_concurrency=4)
     with open(local_path, "wb") as f:
@@ -82,11 +89,40 @@ def download_file(client: BlobServiceClient, container: str, blob_name: str, loc
     print(f"  ✓  Done: {local_path.name}")
 
 
+# ── pipeline entry point ───────────────────────────────────────────────────────
+
+
+def run_azure_download() -> None:
+    """
+    Called from main.py (Step 1).
+    Downloads only the .bz2 from Azure — the pipeline extracts it locally,
+    so the full .avro does not need to be downloaded.
+    If the file already exists locally with the correct size, it is skipped.
+    If AZURE_STORAGE_CONNECTION_STRING is not set, the step exits with an error.
+    """
+    load_dotenv()
+    container = os.getenv("AZURE_CONTAINER_NAME", "opensky-data")
+    client = _get_client()
+
+    print(f"  Account  : openskys22734")
+    print(f"  Container: {container}")
+    print()
+
+    download_file(client, container, BLOB_NAMES["bz2"], LOCAL_PATHS["bz2"])
+
+
 # ── main ───────────────────────────────────────────────────────────────────────
 
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Download OpenSky dataset from Azure Blob Storage.")
-    parser.add_argument("--bz2-only", action="store_true", help="Download compressed .bz2 only (skip .avro).")
+    parser = argparse.ArgumentParser(
+        description="Download OpenSky dataset from Azure Blob Storage."
+    )
+    parser.add_argument(
+        "--bz2-only",
+        action="store_true",
+        help="Download compressed .bz2 only (skip .avro).",
+    )
     args = parser.parse_args()
 
     load_dotenv()
