@@ -34,16 +34,19 @@ Credentials are managed via environment variables and must never be committed to
 
 ### Setup (evaluators and collaborators)
 
-The `.env.example` file contains a **pre-filled read-only SAS token** valid until 2026-07-10. No Azure account is required to download the data.
+A read-only SAS token can be requested from the project owner. No Azure account is required to download the data.
 
 ```bash
-# 1. Copy the template (SAS token is already filled in)
+# 1. Copy the template
 cp .env.example .env
 
-# 2. Install dependencies
+# 2. Paste the SAS token into .env (obtain from project owner)
+# Set: AZURE_STORAGE_SAS_TOKEN=<token>
+
+# 3. Install dependencies
 pip install azure-storage-blob python-dotenv tqdm
 
-# 3. Download the dataset
+# 4. Download the dataset
 python scripts/azure_storage/download.py --bz2-only
 ```
 
@@ -53,7 +56,7 @@ Two authentication options are supported, checked in this order:
 
 | Variable | Who uses it | Access level |
 |---|---|---|
-| `AZURE_STORAGE_SAS_TOKEN` | Evaluators, collaborators | Read + List only, expires 2026-07-10 |
+| `AZURE_STORAGE_SAS_TOKEN` | Evaluators, collaborators | Read + List only (obtain from project owner) |
 | `AZURE_STORAGE_CONNECTION_STRING` | Account owner only | Full read/write |
 
 The SAS token is pre-filled in `.env.example` and is committed to the repository intentionally — it is read-only and time-limited. The full connection string is never committed.
@@ -90,7 +93,7 @@ The ARM template parameters include: storage account name, location, account typ
 
 ## 6. Assumptions and Limitations
 
-1. **Credentials are not stored in the repository.** Any team member or evaluator wishing to access the data must obtain the connection string from the account owner or be granted access via Azure RBAC.
+1. **Credentials are not stored in the repository.** Any team member or evaluator wishing to access the data must obtain the SAS token or connection string from the account owner. The SAS token provides read-only access; full write access requires the connection string which is never committed.
 2. **Single-region storage.** ZRS replicates data across availability zones within Poland Central. Cross-region replication (GRS) was not enabled as it is unnecessary for a course project.
 3. **Hot access tier.** The hot tier is used because the data is actively read during processing tasks. If the project were to enter a long-term archival phase, migrating to the cool or cold tier would reduce costs further.
 4. **Full Avro file.** Both the compressed (`.bz2`) and extracted (`.avro`) files are stored. The `.bz2` serves as the source of truth; the `.avro` avoids re-extraction time on each access.
