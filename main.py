@@ -16,22 +16,25 @@ from scripts.data_analysis.trajectory import (
     print_summary,
 )
 from scripts.config import get_sample_path, TRAJECTORIES_DIR
-from scripts.azure_storage.upload import run_azure_upload
-from scripts.azure_storage.download import run_azure_download
+from scripts.azure_storage.sync import ensure_bz2_available
 
 DEFAULT_VALUE = 100_000
 
 if __name__ == "__main__":
     print("=== Pipeline Start ===\n")
 
-    print("--- Step 1: Data Acquisition ---")
-    run_azure_download()
+    # ── Step 1: Data Management ──────────────────────────────────────────────
+    # Smart acquisition: disk → Azure Blob → OpenSky S3 (+ Azure sync)
+    print("--- Step 1: Data Management ---")
+    ensure_bz2_available()
     check_and_extract()
     check_and_create_sample(DEFAULT_VALUE)
 
+    # ── Step 2: Data Validation ──────────────────────────────────────────────
     print("\n--- Step 2: Data Validation ---")
     run_validation(DEFAULT_VALUE)
 
+    # ── Step 3: Trajectory Reconstruction ───────────────────────────────────
     print("\n--- Step 3: Trajectory Reconstruction ---")
     sample_path = get_sample_path(DEFAULT_VALUE)
     output_csv = TRAJECTORIES_DIR / f"trajectories_sample_{DEFAULT_VALUE}.csv"
@@ -43,8 +46,5 @@ if __name__ == "__main__":
         save_trajectories(trajectories, output_csv)
     else:
         print("No position messages found — skipping trajectory output.")
-
-    print("\n--- Step 4: Azure Storage Upload ---")
-    run_azure_upload()
 
     print("\n=== Pipeline Complete ===")

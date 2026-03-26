@@ -10,8 +10,9 @@ Requires:
     pip install azure-storage-blob python-dotenv tqdm
 
 Environment variables (in .env or set in shell):
-    AZURE_STORAGE_CONNECTION_STRING
-    AZURE_CONTAINER_NAME
+    AZURE_STORAGE_SAS_TOKEN         read-only token (for evaluators / collaborators)
+    AZURE_STORAGE_CONNECTION_STRING full access (account owner only)
+    AZURE_CONTAINER_NAME            defaults to opensky-data
 """
 
 import argparse
@@ -43,15 +44,23 @@ CHUNK_SIZE = 4 * 1024 * 1024  # 4 MB
 # ── helpers ────────────────────────────────────────────────────────────────────
 
 
+ACCOUNT_URL = "https://openskys22734.blob.core.windows.net"
+
+
 def _get_client() -> BlobServiceClient:
     load_dotenv()
+    sas_token = os.getenv("AZURE_STORAGE_SAS_TOKEN")
     conn_str = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
-    if not conn_str:
-        sys.exit(
-            "ERROR: AZURE_STORAGE_CONNECTION_STRING not set.\n"
-            "Copy .env.example to .env and fill in your key."
-        )
-    return BlobServiceClient.from_connection_string(conn_str)
+
+    if sas_token:
+        return BlobServiceClient(account_url=ACCOUNT_URL, credential=sas_token)
+    if conn_str:
+        return BlobServiceClient.from_connection_string(conn_str)
+
+    sys.exit(
+        "ERROR: No Azure credentials found.\n"
+        "Copy .env.example to .env — the SAS token is already pre-filled."
+    )
 
 
 def download_file(

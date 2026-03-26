@@ -28,7 +28,7 @@ from dotenv import load_dotenv
 from tqdm import tqdm
 
 # ── paths ──────────────────────────────────────────────────────────────────────
-ROOT = Path(__file__).resolve().parent.parent.parent   # s22734/
+ROOT = Path(__file__).resolve().parent.parent.parent  # s22734/
 DATA_DIR = ROOT / "data"
 
 FILES = {
@@ -37,11 +37,12 @@ FILES = {
 }
 
 BLOB_NAMES = {
-    "bz2":  "raw/20170109_16_anonymized.avro.bz2",
+    "bz2": "raw/20170109_16_anonymized.avro.bz2",
     "avro": "raw/20170109_16_anonymized.avro",
 }
 
 # ── helpers ────────────────────────────────────────────────────────────────────
+
 
 def _get_client() -> BlobServiceClient:
     load_dotenv()
@@ -67,7 +68,9 @@ class _ProgressReader:
         return data
 
 
-def upload_file(client: BlobServiceClient, container: str, local_path: Path, blob_name: str) -> None:
+def upload_file(
+    client: BlobServiceClient, container: str, local_path: Path, blob_name: str
+) -> None:
     """Upload a single file with a progress bar."""
     if not local_path.exists():
         print(f"  ⚠  Skipping {local_path.name} — file not found locally.")
@@ -80,10 +83,12 @@ def upload_file(client: BlobServiceClient, container: str, local_path: Path, blo
     try:
         props = blob_client.get_blob_properties()
         if props.size == file_size:
-            print(f"  ✓  {blob_name} already uploaded ({file_size / 1e9:.2f} GB), skipping.")
+            print(
+                f"  ✓  {blob_name} already uploaded ({file_size / 1e9:.2f} GB), skipping."
+            )
             return
     except Exception:
-        pass   # blob does not exist yet
+        pass  # blob does not exist yet
 
     print(f"  ↑  Uploading {local_path.name}  ({file_size / 1e9:.2f} GB) → {blob_name}")
 
@@ -101,6 +106,7 @@ def upload_file(client: BlobServiceClient, container: str, local_path: Path, blo
 
 # ── pipeline entry point ───────────────────────────────────────────────────────
 
+
 def run_azure_upload() -> None:
     """
     Called from main.py (Step 4).
@@ -112,7 +118,9 @@ def run_azure_upload() -> None:
     conn_str = os.getenv("AZURE_STORAGE_CONNECTION_STRING")
     if not conn_str:
         print("  ⚠  AZURE_STORAGE_CONNECTION_STRING not set — skipping Azure upload.")
-        print("     Copy .env.example to .env and fill in your key to enable this step.")
+        print(
+            "     Copy .env.example to .env and fill in your key to enable this step."
+        )
         return
 
     container = os.getenv("AZURE_CONTAINER_NAME", "opensky-data")
@@ -128,9 +136,16 @@ def run_azure_upload() -> None:
 
 # ── main ───────────────────────────────────────────────────────────────────────
 
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Upload OpenSky dataset to Azure Blob Storage.")
-    parser.add_argument("--bz2-only", action="store_true", help="Upload compressed .bz2 only (skip .avro).")
+    parser = argparse.ArgumentParser(
+        description="Upload OpenSky dataset to Azure Blob Storage."
+    )
+    parser.add_argument(
+        "--bz2-only",
+        action="store_true",
+        help="Upload compressed .bz2 only (skip .avro).",
+    )
     args = parser.parse_args()
 
     load_dotenv()

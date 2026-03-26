@@ -32,18 +32,31 @@ The Avro format preserves the original schema from the OpenSky Network. For the 
 
 Credentials are managed via environment variables and must never be committed to the repository. A template is provided in `.env.example`.
 
-### Setup
+### Setup (evaluators and collaborators)
+
+The `.env.example` file contains a **pre-filled read-only SAS token** valid until 2026-07-10. No Azure account is required to download the data.
 
 ```bash
-# 1. Copy the template
+# 1. Copy the template (SAS token is already filled in)
 cp .env.example .env
 
-# 2. Fill in your connection string
-# Edit .env and set AZURE_STORAGE_CONNECTION_STRING
-
-# 3. Install dependencies
+# 2. Install dependencies
 pip install azure-storage-blob python-dotenv tqdm
+
+# 3. Download the dataset
+python scripts/azure_storage/download.py --bz2-only
 ```
+
+### Credentials
+
+Two authentication options are supported, checked in this order:
+
+| Variable | Who uses it | Access level |
+|---|---|---|
+| `AZURE_STORAGE_SAS_TOKEN` | Evaluators, collaborators | Read + List only, expires 2026-07-10 |
+| `AZURE_STORAGE_CONNECTION_STRING` | Account owner only | Full read/write |
+
+The SAS token is pre-filled in `.env.example` and is committed to the repository intentionally — it is read-only and time-limited. The full connection string is never committed.
 
 ### Scripts
 
@@ -53,13 +66,7 @@ pip install azure-storage-blob python-dotenv tqdm
 | `scripts/azure_storage/download.py` | Downloads dataset files from Azure to `data/` | `python scripts/azure_storage/download.py` |
 | `scripts/azure_storage/list_blobs.py` | Lists all blobs and their sizes in the container | `python scripts/azure_storage/list_blobs.py` |
 
-Both `upload.py` and `download.py` accept a `--bz2-only` flag to operate on the compressed file only (skipping the 21 GB Avro), which is useful when disk space is limited.
-
-All scripts are **idempotent**: they check file size before uploading or downloading and skip files that are already present and match the expected size.
-
-### Credentials note
-
-The connection string (`AZURE_STORAGE_CONNECTION_STRING`) is obtained from the Azure portal under: Storage Account → Access keys → key1 → Connection string. It must be stored in a local `.env` file (which is listed in `.gitignore` and is never committed).
+Both `upload.py` and `download.py` accept a `--bz2-only` flag to operate on the compressed file only (skipping the 21 GB Avro), which is useful when disk space is limited. All scripts are **idempotent**: they skip files that already exist locally with the correct size.
 
 ## 4. How This Fits the Project
 
