@@ -15,10 +15,11 @@ from scripts.data_analysis.trajectory import (
     save_trajectories,
     print_summary,
 )
-from scripts.config import get_sample_path, TRAJECTORIES_DIR
-from scripts.azure_storage.sync import ensure_bz2_available
+from scripts.data_processing.pipeline import run_pipeline
+from scripts.data_processing.eda import run_eda
+from scripts.config import get_sample_path, TRAJECTORIES_DIR, PARQUET_DIR
 
-DEFAULT_VALUE = 100_000
+DEFAULT_VALUE = 300_000
 
 if __name__ == "__main__":
     print("=== Pipeline Start ===\n")
@@ -26,6 +27,7 @@ if __name__ == "__main__":
     # ── Step 1: Data Management ──────────────────────────────────────────────
     # Smart acquisition: disk → Azure Blob → OpenSky S3 (+ Azure sync)
     print("--- Step 1: Data Management ---")
+    from scripts.azure_storage.sync import ensure_bz2_available
     ensure_bz2_available()
     check_and_extract()
     check_and_create_sample(DEFAULT_VALUE)
@@ -46,5 +48,13 @@ if __name__ == "__main__":
         save_trajectories(trajectories, output_csv)
     else:
         print("No position messages found — skipping trajectory output.")
+
+    # ── Step 4: PySpark Processing Pipeline ─────────────────────────────────
+    print("\n--- Step 4: PySpark Processing Pipeline ---")
+    run_pipeline(sample_path, PARQUET_DIR)
+
+    # ── Step 5: Exploratory Data Analysis ───────────────────────────────────
+    print("\n--- Step 5: Exploratory Data Analysis ---")
+    run_eda(PARQUET_DIR / "cleaned.parquet")
 
     print("\n=== Pipeline Complete ===")

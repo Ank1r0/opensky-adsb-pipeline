@@ -11,6 +11,15 @@ ROOT = Path(__file__).resolve().parent.parent  # scripts/s22734/
 DATA_DIR = ROOT / "data"
 EXAMPLES_DIR = ROOT / "data_examples"
 TRAJECTORIES_DIR = ROOT / "data_examples" / "trajectories"
+PARQUET_DIR = DATA_DIR / "cleaned"
+EDA_DIR = ROOT / "data_examples" / "eda"
+
+# ── Azure ADLS Gen2 paths (used by Databricks notebooks) ─────────────────────
+ADLS_ACCOUNT = "openskys22734"
+ADLS_CONTAINER = "opensky-data"
+ADLS_BASE = f"abfss://{ADLS_CONTAINER}@{ADLS_ACCOUNT}.dfs.core.windows.net"
+ADLS_RAW = f"{ADLS_BASE}/raw"
+ADLS_PROCESSED = f"{ADLS_BASE}/processed"
 
 DEFAULT_SAMPLE_SIZE = 5_000
 
