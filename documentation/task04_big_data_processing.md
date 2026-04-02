@@ -3,7 +3,12 @@
 ## 1. Overview
 
 This task implements a full big-data processing pipeline for the OpenSky ADS-B dataset using **Apache Spark (PySpark)**.
-The pipeline reads raw Avro data, decodes binary Mode S messages, applies a series of cleaning transformations,
+The input is `sample_300000.avro` — a 300,000-row representative sample drawn from the full 21 GB raw dataset,
+stored in Azure Blob Storage (`https://openskys22734.blob.core.windows.net/opensky-data/sample_300000.avro`)
+and uploaded as part of Task 03. The full dataset (~9.5 million rows) is impractical to process locally —
+it takes ~40 minutes to decode and exceeds local memory limits — so the sample, covering ~3 % of the data,
+is used to demonstrate and validate the complete pipeline without the compute overhead.
+The pipeline reads the Avro data, decodes binary Mode S messages, applies a series of cleaning transformations,
 and writes the result as **Parquet** for downstream analytics.
 A standalone EDA script then produces distribution plots and a Pearson correlation matrix from the cleaned output.
 
