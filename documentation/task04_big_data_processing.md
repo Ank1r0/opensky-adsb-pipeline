@@ -10,8 +10,8 @@ This task implements a PySpark-based data processing pipeline for the OpenSky Ne
 | Entry point | `scripts/data_processing/pipeline.py` |
 | EDA script | `scripts/data_processing/eda.py` |
 | Input | `data_big_data_processing/source/sample_300000.avro` |
-| Output — cleaned data | `data_big_data_processing/output/cleaned.parquet` |
-| Output — EDA plots | `data_big_data_processing/output/eda/` |
+| Output — cleaned data | `data_examples/big_data_processing/cleaned.parquet` |
+| Output — EDA plots | `data_examples/big_data_processing/eda/` |
 
 ### 1.1 Repository structure for Task 04
 
@@ -25,10 +25,10 @@ The `data_big_data_processing/` directory is dedicated to this task and is fully
 | `data_examples/decoded_sample_15rows.csv` | Task 02 | ADS-B decoded output for validation |
 | `data_examples/trajectories/` | Task 03 | Reconstructed flight trajectories |
 | `data_big_data_processing/source/sample_300000.avro` | **Task 04** | Pipeline input — 300,000-row Avro sample |
-| `data_big_data_processing/output/cleaned.parquet` | **Task 04** | Cleaned dataset written by the pipeline |
-| `data_big_data_processing/output/eda/correlation_matrix.png` | **Task 04** | Pearson correlation heatmap (EDA condition 1) |
-| `data_big_data_processing/output/eda/distributions.png` | **Task 04** | Distribution histograms (EDA condition 2) |
-| `data_big_data_processing/output/eda/missing_values.png` | **Task 04** | Missing values overview (EDA condition 3) |
+| `data_examples/big_data_processing/cleaned.parquet` | **Task 04** | Cleaned dataset written by the pipeline |
+| `data_examples/big_data_processing/eda/correlation_matrix.png` | **Task 04** | Pearson correlation heatmap (EDA condition 1) |
+| `data_examples/big_data_processing/eda/distributions.png` | **Task 04** | Distribution histograms (EDA condition 2) |
+| `data_examples/big_data_processing/eda/missing_values.png` | **Task 04** | Missing values overview (EDA condition 3) |
 
 ---
 
@@ -104,7 +104,7 @@ The OpenSky Network uses multilateration: the same aircraft broadcast is receive
 
 A human-readable `timestamp_utc` column is added via `from_unixtime(timeAtServer)`. The cleaned DataFrame is then collected to pandas and written as a single Parquet file using `pandas.to_parquet()` (via pyarrow). This approach avoids the `HADOOP_HOME` / `winutils.exe` requirement that Spark's native `write.parquet()` requires on Windows.
 
-Output: `data_big_data_processing/output/cleaned.parquet`
+Output: `data_examples/big_data_processing/cleaned.parquet`
 
 ---
 
@@ -113,14 +113,14 @@ Output: `data_big_data_processing/output/cleaned.parquet`
 EDA is implemented in `scripts/data_processing/eda.py` and is called automatically at the end of `pipeline.py` on the cleaned Spark DataFrame, before the Spark session is stopped. It can also be run standalone against any Parquet file:
 
 ```bash
-python scripts/data_processing/eda.py --parquet data_big_data_processing/output/cleaned.parquet
+python scripts/data_processing/eda.py --parquet data_examples/big_data_processing/cleaned.parquet
 ```
 
 All three required EDA conditions are satisfied.
 
 ### 4.1 Condition 1 — Correlation Analysis (Pearson)
 
-Numeric columns are auto-detected from the Spark schema (`DoubleType`, `LongType`, `IntegerType`). A Pearson correlation matrix is computed on up to 200,000 rows after converting to pandas. The result is rendered as a seaborn heatmap and saved to `data_big_data_processing/output/eda/correlation_matrix.png`.
+Numeric columns are auto-detected from the Spark schema (`DoubleType`, `LongType`, `IntegerType`). A Pearson correlation matrix is computed on up to 200,000 rows after converting to pandas. The result is rendered as a seaborn heatmap and saved to `data_examples/big_data_processing/eda/correlation_matrix.png`.
 
 **Key findings:**
 - `sensorLatitude` and `sensorLongitude` show moderate positive correlation (r ≈ 0.59) — ground stations cluster geographically, so latitude and longitude co-vary within regional receiver networks.
@@ -129,7 +129,7 @@ Numeric columns are auto-detected from the Spark schema (`DoubleType`, `LongType
 
 ### 4.2 Condition 2 — Summary Statistics and Distributions
 
-Descriptive statistics (`count`, `mean`, `std`, `min`, `25%`, `50%`, `75%`, `max`) are computed for all numeric columns via `df.select(numeric_cols).toPandas().describe()`. Value counts for the categorical column `sensorType` are computed using a Spark `groupBy`. Distribution histograms with mean / median / std overlays are saved to `data_big_data_processing/output/eda/distributions.png` for `timeAtSensor`, `RSSIPacket`, and `sensorSerialNumber`.
+Descriptive statistics (`count`, `mean`, `std`, `min`, `25%`, `50%`, `75%`, `max`) are computed for all numeric columns via `df.select(numeric_cols).toPandas().describe()`. Value counts for the categorical column `sensorType` are computed using a Spark `groupBy`. Distribution histograms with mean / median / std overlays are saved to `data_examples/big_data_processing/eda/distributions.png` for `timeAtSensor`, `RSSIPacket`, and `sensorSerialNumber`.
 
 **Key findings:**
 
@@ -142,7 +142,7 @@ Descriptive statistics (`count`, `mean`, `std`, `min`, `25%`, `50%`, `75%`, `max
 
 ### 4.3 Condition 3 — Missing Values and Duplicates
 
-Per-column null counts are computed using PySpark filter aggregations. A two-panel bar chart (count and percentage, with colour coding: green = 0 %, yellow = 0–20 %, orange = 20–50 %, red > 50 %) is saved to `data_big_data_processing/output/eda/missing_values.png`.
+Per-column null counts are computed using PySpark filter aggregations. A two-panel bar chart (count and percentage, with colour coding: green = 0 %, yellow = 0–20 %, orange = 20–50 %, red > 50 %) is saved to `data_examples/big_data_processing/eda/missing_values.png`.
 
 **Missing values (cleaned dataset):**
 
@@ -203,10 +203,10 @@ The following operations demonstrate Spark DataFrame / MapReduce-style processin
 
 | File | Format | Description |
 |---|---|---|
-| `data_big_data_processing/output/cleaned.parquet` | Parquet (pyarrow, single file) | Full cleaned and decoded dataset |
-| `data_big_data_processing/output/eda/correlation_matrix.png` | PNG | Pearson correlation heatmap — EDA condition 1 |
-| `data_big_data_processing/output/eda/distributions.png` | PNG | Distribution histograms with stats overlay — EDA condition 2 |
-| `data_big_data_processing/output/eda/missing_values.png` | PNG | Missing values count and % by column — EDA condition 3 |
+| `data_examples/big_data_processing/cleaned.parquet` | Parquet (pyarrow, single file) | Full cleaned and decoded dataset |
+| `data_examples/big_data_processing/eda/correlation_matrix.png` | PNG | Pearson correlation heatmap — EDA condition 1 |
+| `data_examples/big_data_processing/eda/distributions.png` | PNG | Distribution histograms with stats overlay — EDA condition 2 |
+| `data_examples/big_data_processing/eda/missing_values.png` | PNG | Missing values count and % by column — EDA condition 3 |
 
 ### 7.2 Output schema
 
@@ -269,7 +269,7 @@ python scripts/data_processing/pipeline.py --url https://openskys22734.blob.core
 ```bash
 python scripts/data_processing/eda.py
 # or with a custom path:
-python scripts/data_processing/eda.py --parquet data_big_data_processing/output/cleaned.parquet
+python scripts/data_processing/eda.py --parquet data_examples/big_data_processing/cleaned.parquet
 ```
 
 ### 8.4 Run via the pipeline orchestrator
