@@ -43,8 +43,9 @@ from pyspark.sql.types import (
 from pyspark.sql.window import Window
 
 sys.path.append(str(Path(__file__).resolve().parents[1]))  # adds scripts/ to path
-from config import AVRO_PATH, PARQUET_DIR, get_sample_path
+from config import AVRO_PATH, BIG_DATA_SOURCE_DIR, BIG_DATA_OUTPUT_DIR, get_sample_path
 from decode import decode_message
+from eda import run_eda
 
 
 # ── Spark session ────────────────────────────────────────────────────────────
@@ -356,6 +357,10 @@ def run_pipeline(source, output_path: Path) -> None:
     print(f"  Output path      : {out_file}")
     print("=" * 50)
 
+    # ── EDA ───────────────────────────────────────────────────────────────
+    print("\n[EDA] Running Exploratory Data Analysis on cleaned output...")
+    run_eda(df_clean, BIG_DATA_OUTPUT_DIR / "eda")
+
     spark.stop()
 
 
@@ -385,12 +390,14 @@ if __name__ == "__main__":
     if args.url:
         source = args.url
     elif args.sample:
-        source = get_sample_path(args.sample)
+        source = BIG_DATA_SOURCE_DIR / f"sample_{args.sample}.avro"
         if not source.exists():
-            sys.exit(f"ERROR: Sample not found: {source}. Run acquire.py first.")
+            sys.exit(f"ERROR: Sample not found: {source}. Place the Avro file in data_big_data_processing/source/.")
     else:
-        source = AVRO_PATH
+        # Default: 300k sample in the Task 04 source folder
+        source = BIG_DATA_SOURCE_DIR / "sample_300000.avro"
         if not source.exists():
-            sys.exit(f"ERROR: Full Avro not found: {source}. Run acquire.py first.")
+            sys.exit(f"ERROR: Default sample not found: {source}. Place sample_300000.avro in data_big_data_processing/source/.")
 
-    run_pipeline(source, PARQUET_DIR)
+    BIG_DATA_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    run_pipeline(source, BIG_DATA_OUTPUT_DIR)

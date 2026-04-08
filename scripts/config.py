@@ -14,6 +14,11 @@ TRAJECTORIES_DIR = ROOT / "data_examples" / "trajectories"
 PARQUET_DIR = DATA_DIR / "cleaned"
 EDA_DIR = ROOT / "data_examples" / "eda"
 
+# ── Task 04 — Big Data Processing folders ────────────────────────────────────
+BIG_DATA_DIR        = ROOT / "data_big_data_processing"
+BIG_DATA_SOURCE_DIR = BIG_DATA_DIR / "source"   # input: raw Avro samples
+BIG_DATA_OUTPUT_DIR = BIG_DATA_DIR / "output"   # output: cleaned Parquet + EDA plots
+
 # ── Azure ADLS Gen2 paths (used by Databricks notebooks) ─────────────────────
 ADLS_ACCOUNT = "openskys22734"
 ADLS_CONTAINER = "opensky-data"
