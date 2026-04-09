@@ -36,7 +36,7 @@ The `data_big_data_processing/` directory is dedicated to this task and is fully
 
 ### 2.1 Source
 
-The input file is `sample_300000.avro` — a 300,000-row representative sample drawn from the full OpenSky Network ADS-B snapshot (`20170109_16_anonymized.avro`, 9 January 2017, 16:00–17:00 UTC). The sample is stored in the Azure Blob Storage container provisioned in Task 03 and is also committed to the repository at `data_big_data_processing/source/` so that the pipeline can be run without Azure credentials.
+The input file is `sample_300000.avro` — a 300,000-row sample drawn from the full OpenSky Network ADS-B snapshot (`20170109_16_anonymized.avro`, 9 January 2017). Time range validation confirmed that the sample covers the first **4.56 seconds** of the capture window (16:00:00–16:00:04 UTC) — it is a high-density snapshot of global ADS-B traffic at that instant, not a recording of the full hour. The sample is stored in the Azure Blob Storage container provisioned in Task 03 and is also committed to the repository at `data_big_data_processing/source/` so that the pipeline can be run without Azure credentials.
 
 | Property | Value |
 |---|---|
@@ -124,7 +124,7 @@ Numeric columns are auto-detected from the Spark schema (`DoubleType`, `LongType
 
 **Key findings:**
 - `sensorLatitude` and `sensorLongitude` show moderate positive correlation (r ≈ 0.59) — ground stations cluster geographically, so latitude and longitude co-vary within regional receiver networks.
-- Time fields (`timeAtServer`, `timeAtSensor`, `timestamp`) are near-independent of all other numeric fields, as expected for a uniform one-hour capture window.
+- Time fields (`timeAtServer`, `timeAtSensor`, `timestamp`) are near-independent of all other numeric fields — all records fall within a 4.56-second window so there is no meaningful temporal variation in this sample.
 - No meaningful correlation exists between `RSSIPacket` and geographic position — signal quality is driven by local RF conditions at each receiver, not by location.
 
 ### 4.2 Condition 2 — Summary Statistics and Distributions

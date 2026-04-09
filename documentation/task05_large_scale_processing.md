@@ -25,20 +25,20 @@ The input is the cleaned Parquet file produced by the Task 04 pipeline (`scripts
 |---|---|
 | File | `data_examples/big_data_processing/cleaned.parquet` |
 | Origin | Task 04 cleaning pipeline output |
-| Raw source | OpenSky Network ADS-B snapshot — 9 January 2017, 16:00–17:00 UTC |
+| Raw source | OpenSky Network ADS-B snapshot — 9 January 2017, 16:00:00–16:00:04 UTC (4.56-second window) |
 | Raw rows | 300,000 |
 | Cleaned rows | ~196,000 (after Task 04 cleaning: decode errors, duplicates, multilateration dedup) |
 | Columns | 21 |
 
 ### 2.2 Why a sample is used
 
-The full OpenSky dataset for this one-hour capture window (`20170109_16_anonymized.avro`) is approximately 21 GB and contains roughly 9.5 million rows. Even a single hour of global ADS-B data exceeds the RAM and processing time available on a standard development machine. The 300,000-row sample (~3 % of the full file) was created during Task 02 and covers the same one-hour window (16:00–17:00 UTC on 9 January 2017), retaining the natural distribution of sensor types, message formats, and signal strengths. All pipeline logic and SQL queries scale directly to the full dataset — only the input path needs to change.
+The full OpenSky dataset (`20170109_16_anonymized.avro`) is a large-scale file that exceeds the RAM and processing time available on a standard development machine. Time range validation on the sample confirmed that the 300,000 rows cover only the first **4.56 seconds** of the capture window (16:00:00–16:00:04 UTC on 9 January 2017) — it is a high-density snapshot of global ADS-B traffic at that instant rather than a recording spread across the full hour. This explains why temporal analysis by hour yields a single data point; meaningful time-series analysis requires processing the full file. All pipeline logic and SQL queries scale directly to the full dataset — only the input path needs to change.
 
 ---
 
 ## 3. Batch vs Streaming
 
-**Batch processing** is the appropriate paradigm for this task because the input data is a historical, static snapshot — a one-hour ADS-B capture from January 2017. Batch processing answers aggregate questions over a fixed dataset: which sensors are the most active, what the signal quality distribution looks like across the network, and how traffic volume varies by hour. These are retrospective analytical questions that do not require results in real time.
+**Batch processing** is the appropriate paradigm for this task because the input data is a historical, static snapshot — a 4.56-second ADS-B capture from January 2017. Batch processing answers aggregate questions over a fixed dataset: which sensors are the most active, what the signal quality distribution looks like across the network, and how message rates vary across sub-second time buckets. These are retrospective analytical questions that do not require results in real time.
 
 **Streaming processing** would be appropriate for a different use case: tracking live aircraft positions, triggering alerts when a sensor goes offline, or detecting anomalous signal drops in near-real time. Since this project analyses a historical snapshot rather than a live data feed, batch processing with Spark SQL is the correct and efficient choice. The same Spark SQL queries could be applied to a micro-batch streaming pipeline (using Spark Structured Streaming) if the project were extended to ingest live ADS-B data from the OpenSky API.
 
@@ -76,20 +76,20 @@ LIMIT 20
 
 ---
 
-### Query 2 — Temporal Activity Patterns
+### Query 2 — Sub-second Message Rate Analysis
 
 ```sql
 SELECT
-    HOUR(FROM_UNIXTIME(timeAtServer)) AS hour_of_day,
-    COUNT(*)                          AS message_count,
-    COUNT(DISTINCT sensorSerialNumber) AS active_sensors,
-    ROUND(AVG(RSSIPacket), 2)         AS avg_signal
+    CAST(FLOOR(timeAtServer - 1483977600) AS INT) AS second_offset,
+    COUNT(*)                                       AS message_count,
+    COUNT(DISTINCT sensorSerialNumber)             AS active_sensors,
+    ROUND(AVG(RSSIPacket), 2)                      AS avg_signal
 FROM sensor_data
-GROUP BY HOUR(FROM_UNIXTIME(timeAtServer))
-ORDER BY hour_of_day
+GROUP BY CAST(FLOOR(timeAtServer - 1483977600) AS INT)
+ORDER BY second_offset
 ```
 
-**Why this query is relevant:** Although the sample covers only one hour of data (16:00–17:00 UTC), the Unix timestamps in `timeAtServer` span a range that reflects sub-minute variations and relative offsets between sensors. This query demonstrates a temporal aggregation pattern — grouping by derived time attributes — which becomes essential when the full dataset is used and traffic patterns across a full day or week need to be understood. It also shows how many distinct sensors were active in each time slice, which is useful for network availability analysis.
+**Why this query is relevant:** Time range validation on the sample revealed that all 300,000 rows fall within a **4.56-second window** (16:00:00–16:00:04 UTC). Grouping by hour would produce a single row with no analytical value. Instead, this query groups by whole-second offset from the start of the capture (`1483977600` = 2017-01-09 16:00:00 UTC), producing five rows (seconds 0–4) that show how message volume, active sensor count, and average signal strength vary across each second of the snapshot. This demonstrates that ADS-B traffic is bursty at sub-second resolution — a finding relevant to streaming window design in later tasks.
 
 **Output:** `analytics/temporal_activity.parquet` + `analytics/temporal_activity_sample.csv`
 
@@ -180,8 +180,8 @@ All results are written to `data_examples/big_data_processing/analytics/`. Each 
 |---|---|---|
 | `sensor_performance.parquet` | 20 | Top 20 sensors by message count with signal stats |
 | `sensor_performance_sample.csv` | 20 | Same — full result fits in CSV |
-| `temporal_activity.parquet` | 24 (max) | Message count and active sensors per hour |
-| `temporal_activity_sample.csv` | 24 (max) | Same |
+| `temporal_activity.parquet` | 5 | Message count and active sensors per second offset (0–4 s) |
+| `temporal_activity_sample.csv` | 5 | Same |
 | `signal_quality.parquet` | 5 | Signal quality band distribution |
 | `signal_quality_sample.csv` | 5 | Same |
 | `sensor_rankings.parquet` | Variable | Sensors ranked by volume and signal strength |
@@ -238,6 +238,6 @@ python main.py
 
 ## 7. Assumptions and Limitations
 
-1. **Sample only.** The 300,000-row sample covers one hour of global ADS-B traffic (16:00–17:00 UTC, 9 January 2017). Aggregate metrics such as top sensor rankings and hourly traffic patterns are representative of this window but should not be generalised to full-day or multi-day traffic without processing the full dataset.
+1. **Sample only.** The 300,000-row sample covers a 4.56-second snapshot of global ADS-B traffic (16:00:00–16:00:04 UTC, 9 January 2017). Aggregate metrics such as top sensor rankings and signal quality distributions are representative of this instant but should not be generalised to full-day or multi-day traffic without processing the full dataset. Temporal analysis at hourly or daily resolution requires the full file.
 2. **Local Spark mode.** The pipeline runs in `local[*]` mode. Scaling to the full 21 GB dataset would require a cluster (e.g. Azure Databricks or HDInsight) and changing only the Spark session configuration and input path.
 3. **Decoded columns are sparse.** As documented in Task 04, fields such as `Altitude_ft`, `Speed_kt`, and `Callsign` are 80–100 % null because only extended squitter messages (DF=17/18, ~8 % of the sample) carry flight performance data. The five queries in this task focus on sensor-level metrics (`RSSIPacket`, `sensorType`, `sensorSerialNumber`) which are populated for all records, ensuring meaningful aggregation results across the full cleaned dataset.

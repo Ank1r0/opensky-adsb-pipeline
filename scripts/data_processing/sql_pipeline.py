@@ -5,7 +5,7 @@ Spark SQL analytics pipeline for OpenSky ADS-B sensor network data.
 Reads the cleaned Parquet dataset produced by Task 04 (pipeline.py),
 registers it as a SQL view, and runs five Spark SQL queries covering:
   1. Sensor performance and coverage analysis
-  2. Temporal activity patterns
+  2. Sub-second message rate analysis (sample spans only 4.56 seconds)
   3. Signal quality distribution
   4. Top/bottom performing sensors (window functions)
   5. Sensor type distribution and comparison
@@ -129,25 +129,30 @@ def run_sql_pipeline() -> None:
     result1.show(20, truncate=False)
     save_result(result1, "sensor_performance", ANALYTICS_OUTPUT_DIR)
 
-    # ── Query 2: Temporal Activity Patterns ───────────────────────────────
+    # ── Query 2: Sub-second Message Rate Analysis ─────────────────────────
+    # All 300k rows fall within a 4.56-second window (16:00:00–16:00:04 UTC).
+    # Grouping by hour produces a single row with no analytical value, so we
+    # group by whole-second offset from the capture start instead.
+    CAPTURE_START_TS = 1483977600  # 2017-01-09 16:00:00 UTC
+
     print("\n" + "=" * 70)
-    print("QUERY 2: TEMPORAL ACTIVITY PATTERNS")
-    print("Purpose: Understand hourly activity patterns in the sensor network")
+    print("QUERY 2: SUB-SECOND MESSAGE RATE ANALYSIS")
+    print("Purpose: Message volume and signal strength per second of the 4.56-second capture window")
     print("-" * 70)
 
-    query2 = """
+    query2 = f"""
         SELECT
-            HOUR(FROM_UNIXTIME(timeAtServer))   AS hour_of_day,
-            COUNT(*)                            AS message_count,
-            COUNT(DISTINCT sensorSerialNumber)  AS active_sensors,
-            ROUND(AVG(RSSIPacket), 2)           AS avg_signal
+            CAST(FLOOR(timeAtServer - {CAPTURE_START_TS}) AS INT) AS second_offset,
+            COUNT(*)                                               AS message_count,
+            COUNT(DISTINCT sensorSerialNumber)                     AS active_sensors,
+            ROUND(AVG(RSSIPacket), 2)                              AS avg_signal
         FROM sensor_data
-        GROUP BY HOUR(FROM_UNIXTIME(timeAtServer))
-        ORDER BY hour_of_day
+        GROUP BY CAST(FLOOR(timeAtServer - {CAPTURE_START_TS}) AS INT)
+        ORDER BY second_offset
     """
 
     result2 = spark.sql(query2)
-    print("\nHourly Activity Distribution:")
+    print("\nMessage Rate by Second Offset (0 = 16:00:00 UTC):")
     result2.show(truncate=False)
     save_result(result2, "temporal_activity", ANALYTICS_OUTPUT_DIR)
 
