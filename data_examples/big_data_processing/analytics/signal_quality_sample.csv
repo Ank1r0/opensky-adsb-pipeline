@@ -1,0 +1,6 @@
+signal_category,message_count,percentage,avg_signal
+Excellent (200+),2926,1.49,207.32
+Good (150-199),21641,11.00,176.27
+Fair (100-149),24793,12.61,120.96
+Poor (50-99),68412,34.79,70.89
+Very Poor (<50),78876,40.11,29.04
