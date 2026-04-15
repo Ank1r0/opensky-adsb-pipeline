@@ -28,7 +28,7 @@ The input is the cleaned Parquet file produced by the Task 04 pipeline (`scripts
 | Raw source | OpenSky Network ADS-B snapshot — 9 January 2017, 16:00:00–16:00:04 UTC (4.56-second window) |
 | Raw rows | 300,000 |
 | Cleaned rows | ~196,000 (after Task 04 cleaning: decode errors, duplicates, multilateration dedup) |
-| Columns | 21 |
+| Columns | 23 (includes `aircraft_lat` and `aircraft_lon` decoded from ADS-B position messages using sensor coordinates as CPR reference) |
 
 ### 2.2 Why a sample is used
 
@@ -195,6 +195,7 @@ All results are written to `data_examples/big_data_processing/analytics/`. Each 
 - `signal_quality.parquet` → signal quality thresholds for feature engineering
 - `temporal_activity.parquet` → time-series features for traffic prediction
 - `sensor_type_comparison.parquet` → network composition baseline for streaming comparisons
+- `cleaned.parquet` → primary input for Task 06 feature engineering; now includes `aircraft_lat` and `aircraft_lon` for spatial feature derivation (hotspot analysis, sensor-to-aircraft distance, flight path reconstruction)
 
 ---
 
