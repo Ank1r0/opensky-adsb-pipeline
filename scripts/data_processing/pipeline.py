@@ -249,13 +249,14 @@ def register_decode_udf():
 # ── Pipeline ─────────────────────────────────────────────────────────────────
 
 
-def run_pipeline(source, output_path: Path) -> None:
+def run_pipeline(source, output_path: Path, skip_eda: bool = False) -> None:
     """
     Full PySpark processing pipeline.
 
     Args:
         source:      Local Path or blob URL string.
         output_path: Where to write the cleaned Parquet output.
+        skip_eda:    If True, skip the EDA step (useful for large runs).
 
     Steps:
       1. Read Avro via fastavro + decode rawMessage in pandas
@@ -368,8 +369,11 @@ def run_pipeline(source, output_path: Path) -> None:
     print("=" * 50)
 
     # ── EDA ───────────────────────────────────────────────────────────────
-    print("\n[EDA] Running Exploratory Data Analysis on cleaned output...")
-    run_eda(df_clean, BIG_DATA_OUTPUT_DIR / "eda")
+    if skip_eda:
+        print("\n[EDA] Skipped (--skip-eda flag set).")
+    else:
+        print("\n[EDA] Running Exploratory Data Analysis on cleaned output...")
+        run_eda(df_clean, BIG_DATA_OUTPUT_DIR / "eda")
 
     spark.stop()
 
@@ -395,6 +399,12 @@ if __name__ == "__main__":
         help="Download and process an Avro file from a URL "
              "(e.g. --url https://openskys22734.blob.core.windows.net/opensky-data/sample_300000.avro).",
     )
+    parser.add_argument(
+        "--skip-eda",
+        action="store_true",
+        default=False,
+        help="Skip the EDA step (faster for large samples).",
+    )
     args = parser.parse_args()
 
     if args.url:
@@ -410,4 +420,4 @@ if __name__ == "__main__":
             sys.exit(f"ERROR: Default sample not found: {source}. Place sample_300000.avro in data_big_data_processing/source/.")
 
     BIG_DATA_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    run_pipeline(source, BIG_DATA_OUTPUT_DIR)
+    run_pipeline(source, BIG_DATA_OUTPUT_DIR, skip_eda=args.skip_eda)
