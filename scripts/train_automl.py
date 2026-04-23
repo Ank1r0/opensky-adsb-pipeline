@@ -1,7 +1,7 @@
 """
 How to run:
     pip install -r requirements.txt
-    python scripts/train_automl.py --data data_examples/<your_file>.avro --target <target_column_name>
+    python scripts/train_automl.py --data data_examples/<your_file>.avro --target <target_column_name> --task <classification|regression>
 """
 
 import argparse
@@ -47,9 +47,9 @@ def set_seeds(seed: int = SEED) -> None:
 
 def load_avro_dataframe(avro_path: Path) -> pd.DataFrame:
     try:
-        from pandavro import from_avro  # type: ignore
+        from pandavro import read_avro  # type: ignore
 
-        return from_avro(str(avro_path))
+        return read_avro(str(avro_path))
     except Exception as pandavro_error:
         try:
             from fastavro import reader  # type: ignore
@@ -65,7 +65,9 @@ def load_avro_dataframe(avro_path: Path) -> pd.DataFrame:
         except Exception as fastavro_error:
             raise RuntimeError(
                 "Failed to load Avro with pandavro and fastavro fallback."
-            ) from RuntimeError(f"pandavro error: {pandavro_error}; fastavro error: {fastavro_error}")
+            ) from RuntimeError(
+                f"pandavro error: {pandavro_error}; fastavro error: {fastavro_error}"
+            )
 
 
 def clean_features(features: pd.DataFrame) -> pd.DataFrame:
@@ -103,6 +105,22 @@ def preprocess_features(train_df: pd.DataFrame, test_df: pd.DataFrame) -> tuple[
     return train, test
 
 
+def split_data(
+    X: pd.DataFrame,
+    y: pd.Series,
+    task: str,
+    random_state: int = SEED,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series, pd.Series]:
+    stratify_arg = y if task == "classification" else None
+    return train_test_split(
+        X,
+        y,
+        test_size=0.2,
+        random_state=random_state,
+        stratify=stratify_arg,
+    )
+
+
 def compute_metrics(task: str, y_true: pd.Series, y_pred: np.ndarray) -> Dict[str, float]:
     if task == "classification":
         return {
@@ -132,52 +150,44 @@ def get_wall_clock_time_map(automl: AutoML) -> Dict[str, Optional[float]]:
     return wall_clock_map
 
 
-def main() -> None:
-    args = parse_args()
+def run_pipeline(data_path: Path, target: str, task: str, time_budget: int) -> Dict[str, object]:
     set_seeds(SEED)
-
     repo_root = Path(__file__).resolve().parents[1]
-    data_path = Path(args.data)
-    if not data_path.is_absolute():
-        data_path = (repo_root / data_path).resolve()
+    resolved_data_path = Path(data_path)
+    if not resolved_data_path.is_absolute():
+        resolved_data_path = (repo_root / resolved_data_path).resolve()
 
-    if not data_path.exists():
-        raise FileNotFoundError(f"Input file not found: {data_path}")
-    if data_path.suffix.lower() != ".avro":
-        raise ValueError(f"Input file must be an Avro file (.avro): {data_path}")
+    if not resolved_data_path.exists():
+        raise FileNotFoundError(f"Input file not found: {resolved_data_path}")
+    if resolved_data_path.suffix.lower() != ".avro":
+        raise ValueError(f"Input file must be an Avro file (.avro): {resolved_data_path}")
 
-    df = load_avro_dataframe(data_path)
+    df = load_avro_dataframe(resolved_data_path)
     if df.empty:
         raise ValueError("Loaded dataframe is empty.")
-    if args.target not in df.columns:
-        raise ValueError(f"Target column '{args.target}' not found in dataset columns.")
+    if target not in df.columns:
+        raise ValueError(f"Target column '{target}' not found in dataset columns.")
 
-    y = df[args.target]
-    X = clean_features(df.drop(columns=[args.target]))
+    y = df[target]
+    X = clean_features(df.drop(columns=[target]))
 
-    stratify_arg = y if args.task == "classification" else None
-    X_train, X_test, y_train, y_test = train_test_split(
-        X,
-        y,
-        test_size=0.2,
-        random_state=SEED,
-        stratify=stratify_arg,
-    )
+    X_train, X_test, y_train, y_test = split_data(X=X, y=y, task=task, random_state=SEED)
 
     X_train, X_test = preprocess_features(X_train, X_test)
 
     automl = AutoML()
     automl_settings = {
-        "time_budget": int(args.time_budget),
-        "metric": "accuracy" if args.task == "classification" else "r2",
-        "task": args.task,
+        "time_budget": int(time_budget),
+        "metric": "accuracy" if task == "classification" else "r2",
+        "task": task,
         "seed": SEED,
         "estimator_list": "auto",
+        "verbose": 0,
     }
     automl.fit(X_train=X_train, y_train=y_train, **automl_settings)
 
     y_pred = automl.predict(X_test)
-    metrics = compute_metrics(args.task, y_test, y_pred)
+    metrics = compute_metrics(task, y_test, y_pred)
 
     data_examples_dir = repo_root / "data_examples"
     models_dir = repo_root / "models"
@@ -185,7 +195,7 @@ def main() -> None:
     models_dir.mkdir(parents=True, exist_ok=True)
 
     predictions_df = pd.DataFrame({"y_true": y_test.reset_index(drop=True), "y_pred": pd.Series(y_pred)})
-    if args.task == "classification" and hasattr(automl, "predict_proba"):
+    if task == "classification" and hasattr(automl, "predict_proba"):
         proba = automl.predict_proba(X_test)
         if proba is not None:
             classes = list(getattr(automl, "classes_", []))
@@ -223,19 +233,44 @@ def main() -> None:
     with model_path.open("wb") as f:
         pickle.dump(automl, f)
 
+    return {
+        "task": task,
+        "primary_metric": "accuracy" if task == "classification" else "r2",
+        "automl": automl,
+        "metrics": metrics,
+        "predictions_path": predictions_path,
+        "leaderboard_path": leaderboard_path,
+        "model_path": model_path,
+        "X_train_rows": len(X_train),
+        "X_test_rows": len(X_test),
+        "total_rows": len(X),
+    }
+
+
+def main() -> None:
+    args = parse_args()
+    result = run_pipeline(
+        data_path=Path(args.data),
+        target=args.target,
+        task=args.task,
+        time_budget=args.time_budget,
+    )
+    automl = result["automl"]
+    metrics = result["metrics"]
+
     print("\n=== AutoML Training Summary ===")
-    print(f"Task: {args.task}")
-    print(f"Metric (primary): {'accuracy' if args.task == 'classification' else 'r2'}")
-    print(f"Best estimator: {automl.best_estimator}")
-    print(f"Best config: {automl.best_config}")
-    print(f"Best validation loss: {automl.best_loss}")
+    print(f"Task: {result['task']}")
+    print(f"Metric (primary): {result['primary_metric']}")
+    print(f"Best estimator: {automl.best_estimator}")  # type: ignore[attr-defined]
+    print(f"Best config: {automl.best_config}")  # type: ignore[attr-defined]
+    print(f"Best validation loss: {automl.best_loss}")  # type: ignore[attr-defined]
     print("Test metrics:")
-    for metric_name, value in metrics.items():
+    for metric_name, value in metrics.items():  # type: ignore[union-attr]
         print(f"  - {metric_name}: {value:.6f}")
     print("Artifacts:")
-    print(f"  - predictions sample: {predictions_path}")
-    print(f"  - leaderboard: {leaderboard_path}")
-    print(f"  - model pickle: {model_path}")
+    print(f"  - predictions sample: {result['predictions_path']}")
+    print(f"  - leaderboard: {result['leaderboard_path']}")
+    print(f"  - model pickle: {result['model_path']}")
     print("==============================\n")
 
 
