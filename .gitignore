@@ -1,6 +1,17 @@
 .venv/
+
+# Raw and generated data files — never commit large binaries
 data/*.avro
 data/*.bz2
+data/cleaned/
+data_examples/*.avro
+data_examples/trajectories/
+data_examples/eda/
+
+# 1M row sample — too large for git (81 MB); use sample_300000.avro or regenerate
+data_big_data_processing/source/sample_1000000.avro
+
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.env
