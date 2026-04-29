@@ -1,6 +1,13 @@
 .venv/
+
+# Raw and generated data files — never commit large binaries
 data/*.avro
 data/*.bz2
+data/cleaned/
+data_examples/*.avro
+data_examples/trajectories/
+data_examples/eda/
+
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
