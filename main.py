@@ -5,7 +5,6 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve() / "scripts"))
 
 from scripts.data_acquisition.acquire import (
-    check_and_download,
     check_and_extract,
     check_and_create_sample,
 )
@@ -17,20 +16,25 @@ from scripts.data_analysis.trajectory import (
     print_summary,
 )
 from scripts.config import get_sample_path, TRAJECTORIES_DIR
+from scripts.azure_storage.sync import ensure_bz2_available
 
 DEFAULT_VALUE = 100_000
 
 if __name__ == "__main__":
     print("=== Pipeline Start ===\n")
 
-    print("--- Step 1: Data Acquisition ---")
-    check_and_download()
+    # ── Step 1: Data Management ──────────────────────────────────────────────
+    # Smart acquisition: disk → Azure Blob → OpenSky S3 (+ Azure sync)
+    print("--- Step 1: Data Management ---")
+    ensure_bz2_available()
     check_and_extract()
     check_and_create_sample(DEFAULT_VALUE)
 
+    # ── Step 2: Data Validation ──────────────────────────────────────────────
     print("\n--- Step 2: Data Validation ---")
     run_validation(DEFAULT_VALUE)
 
+    # ── Step 3: Trajectory Reconstruction ───────────────────────────────────
     print("\n--- Step 3: Trajectory Reconstruction ---")
     sample_path = get_sample_path(DEFAULT_VALUE)
     output_csv = TRAJECTORIES_DIR / f"trajectories_sample_{DEFAULT_VALUE}.csv"
