@@ -1,0 +1,2 @@
+metric,value,interpretation
+Precision@5,0.175,On average 17.5% of the top-5 recommended sensors per region match sensors that genuinely received messages from that region in the held-out test set.
