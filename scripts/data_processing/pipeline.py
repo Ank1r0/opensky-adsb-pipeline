@@ -213,6 +213,8 @@ DECODE_SCHEMA = StructType([
     StructField("Squawk",          StringType()),
     StructField("SurfaceMovement", StringType()),
     StructField("DecodeError",     StringType()),
+    StructField("aircraft_lat",    DoubleType()),
+    StructField("aircraft_lon",    DoubleType()),
 ])
 
 
@@ -229,14 +231,16 @@ def register_decode_udf():
             d.get("ICAO"),
             d.get("TypeCode"),
             d.get("Callsign"),
-            float(d["Altitude_ft"])  if d.get("Altitude_ft")  is not None else None,
-            float(d["Speed_kt"])     if d.get("Speed_kt")      is not None else None,
-            float(d["Heading_deg"])  if d.get("Heading_deg")   is not None else None,
-            float(d["VertRate_fpm"]) if d.get("VertRate_fpm")  is not None else None,
+            float(d["Altitude_ft"])   if d.get("Altitude_ft")   is not None else None,
+            float(d["Speed_kt"])      if d.get("Speed_kt")       is not None else None,
+            float(d["Heading_deg"])   if d.get("Heading_deg")    is not None else None,
+            float(d["VertRate_fpm"])  if d.get("VertRate_fpm")   is not None else None,
             d.get("SpeedType"),
             d.get("Squawk"),
             d.get("SurfaceMovement"),
             d.get("DecodeError"),
+            float(d["aircraft_lat"]) if d.get("aircraft_lat") is not None else None,
+            float(d["aircraft_lon"]) if d.get("aircraft_lon") is not None else None,
         )
 
     return _decode
@@ -279,10 +283,16 @@ def run_pipeline(source, output_path: Path) -> None:
 
     print(f"  Decoding rawMessage ({initial_count:,} rows)...")
     with tqdm(total=initial_count, desc="  Decoding", unit="rows") as bar:
-        def _decode_row(raw):
+        def _decode_row(row):
             bar.update(1)
-            return decode_message(raw)
-        decoded = pdf["rawMessage"].apply(lambda r: pd.Series(_decode_row(r)))
+            return decode_message(
+                row["rawMessage"],
+                lat_ref=row["sensorLatitude"] if pd.notna(row["sensorLatitude"]) else None,
+                lon_ref=row["sensorLongitude"] if pd.notna(row["sensorLongitude"]) else None,
+            )
+        decoded = pdf[["rawMessage", "sensorLatitude", "sensorLongitude"]].apply(
+            lambda row: pd.Series(_decode_row(row)), axis=1
+        )
 
     pdf = pdf.drop(columns=["rawMessage"]).join(decoded)
     print(f"  ✓ Decoded — columns now: {list(pdf.columns)}\n")
