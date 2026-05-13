@@ -1,0 +1,3 @@
+window_start,window_end,cluster,message_count,avg_rssi,unique_sensors,batch_id
+2026-05-14 00:04:00,2026-05-14 00:04:30,0,843,82.80266343825666,44,4
+2026-05-14 00:04:00,2026-05-14 00:04:30,1,128,81.0,32,4
