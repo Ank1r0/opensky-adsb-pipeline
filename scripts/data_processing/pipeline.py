@@ -45,7 +45,9 @@ from pyspark.sql.window import Window
 sys.path.append(str(Path(__file__).resolve().parents[1]))  # adds scripts/ to path
 from config import AVRO_PATH, BIG_DATA_SOURCE_DIR, BIG_DATA_OUTPUT_DIR, get_sample_path
 from decode import decode_message
-from eda import run_eda
+# run_eda is imported lazily inside run_pipeline (see below) so that this
+# module loads whether it is run as a script (python scripts/.../pipeline.py)
+# or imported as a package module (from main.py).
 
 
 # ── Spark session ────────────────────────────────────────────────────────────
@@ -373,6 +375,10 @@ def run_pipeline(source, output_path: Path, skip_eda: bool = False) -> None:
         print("\n[EDA] Skipped (--skip-eda flag set).")
     else:
         print("\n[EDA] Running Exploratory Data Analysis on cleaned output...")
+        try:
+            from scripts.data_processing.eda import run_eda   # package import (main.py)
+        except ModuleNotFoundError:
+            from eda import run_eda                            # script import (direct run)
         run_eda(df_clean, BIG_DATA_OUTPUT_DIR / "eda")
 
     spark.stop()

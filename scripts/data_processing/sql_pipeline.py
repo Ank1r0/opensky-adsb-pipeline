@@ -37,7 +37,7 @@ from config import BIG_DATA_OUTPUT_DIR, ANALYTICS_OUTPUT_DIR
 
 
 def create_spark() -> SparkSession:
-    return (
+    spark = (
         SparkSession.builder
         .appName("OpenSky Task05 SQL Pipeline")
         .master("local[*]")
@@ -45,6 +45,9 @@ def create_spark() -> SparkSession:
         .config("spark.sql.shuffle.partitions", "8")
         .getOrCreate()
     )
+    # Quiet the JVM logger (suppresses repeated WindowExec partition warnings).
+    spark.sparkContext.setLogLevel("ERROR")
+    return spark
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
