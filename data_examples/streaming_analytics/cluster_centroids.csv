@@ -1,0 +1,4 @@
+cluster,RSSIPacket,DF,TypeCode,Altitude_ft,Speed_kt,VertRate_fpm,sensorLatitude,sensorLongitude
+0,72.99,9.21,19.13,34502.46,425.48,5.31,48.44,8.6
+1,76.3,17.01,10.32,30175.44,427.0,-0.0,48.31,8.6
+2,72.0,7.08,18.48,33977.84,421.56,5.75,32.69,-93.91
