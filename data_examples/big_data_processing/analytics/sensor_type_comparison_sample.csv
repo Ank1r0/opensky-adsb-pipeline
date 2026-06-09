@@ -1,5 +1,5 @@
 sensorType,unique_sensors,total_messages,avg_signal_strength,min_signal,max_signal,pct_of_total_messages
 dump1090,144,103790,84.46,0.0,255.0,52.78
-OpenSky,28,73485,65.14,0.0,225.0,37.37
-Radarcape,11,16686,55.72,0.0,173.0,8.49
+OpenSky,28,73486,65.14,0.0,225.0,37.37
+Radarcape,11,16685,55.73,0.0,173.0,8.48
 SBS-3,4,2687,,,,1.37

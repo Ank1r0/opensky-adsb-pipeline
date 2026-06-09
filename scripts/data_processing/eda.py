@@ -260,6 +260,7 @@ def run_eda(df_or_path, eda_dir: Path = EDA_DIR) -> None:
             .config("spark.driver.memory", "4g")
             .getOrCreate()
         )
+        spark.sparkContext.setLogLevel("ERROR")   # quiet JVM WARN chatter
         df         = spark.read.parquet(str(parquet_path))
         total_rows = df.count()
         print(f"  Loaded {total_rows:,} rows, {len(df.columns)} columns\n")

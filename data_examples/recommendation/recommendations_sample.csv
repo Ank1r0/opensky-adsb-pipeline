@@ -1,26 +1,26 @@
 grid_cell,region_label,rank,sensorSerialNumber,predicted_score
-50_0,English Channel / Northern France,1,831383846,0.2909
-50_0,English Channel / Northern France,2,90086,0.0693
-50_0,English Channel / Northern France,3,90056,0.0333
-50_0,English Channel / Northern France,4,90118,0.0206
-50_0,English Channel / Northern France,5,1922535493,0.0145
-50_8,Germany (Frankfurt area),1,80592813,25.315
-50_8,Germany (Frankfurt area),2,90118,10.619
-50_8,Germany (Frankfurt area),3,80389995,7.0742
-50_8,Germany (Frankfurt area),4,90056,5.9163
-50_8,Germany (Frankfurt area),5,90115,3.8218
-51_-1,UK (London area),1,90086,1.4959
-51_-1,UK (London area),2,90056,0.4784
-51_-1,UK (London area),3,699700118,0.4075
-51_-1,UK (London area),4,80592813,0.2206
-51_-1,UK (London area),5,1805892420,0.2009
-51_0,UK (Southeast),1,13020235,77.2286
-51_0,UK (Southeast),2,831383846,6.0096
-51_0,UK (Southeast),3,90086,0.7978
-51_0,UK (Southeast),4,1922535493,0.6893
-51_0,UK (Southeast),5,90056,0.4631
-51_8,Germany (Central),1,1922535493,13.8284
-51_8,Germany (Central),2,31405,3.9566
-51_8,Germany (Central),3,831215950,1.6952
-51_8,Germany (Central),4,90118,1.6744
-51_8,Germany (Central),5,90056,0.9143
+50_0,English Channel / Northern France,1,90086,1.0866
+50_0,English Channel / Northern France,2,1801244942,0.8103
+50_0,English Channel / Northern France,3,90047,0.6737
+50_0,English Channel / Northern France,4,90118,0.6626
+50_0,English Channel / Northern France,5,90056,0.4124
+50_8,Germany (Frankfurt area),1,699700118,13.5571
+50_8,Germany (Frankfurt area),2,90118,4.8825
+50_8,Germany (Frankfurt area),3,80592813,4.0642
+50_8,Germany (Frankfurt area),4,90056,3.679
+50_8,Germany (Frankfurt area),5,81491016,1.8351
+51_-1,UK (London area),1,80695182,0.3084
+51_-1,UK (London area),2,831215950,0.3027
+51_-1,UK (London area),3,90098,0.2991
+51_-1,UK (London area),4,90086,0.2836
+51_-1,UK (London area),5,80708725,0.2642
+51_0,UK (Southeast),1,831383846,2.7842
+51_0,UK (Southeast),2,90086,1.4412
+51_0,UK (Southeast),3,90118,0.5171
+51_0,UK (Southeast),4,1801244942,0.4649
+51_0,UK (Southeast),5,90056,0.3537
+51_8,Germany (Central),1,80592813,2.0571
+51_8,Germany (Central),2,820995539,1.9745
+51_8,Germany (Central),3,1801244942,1.1873
+51_8,Germany (Central),4,81491016,0.852
+51_8,Germany (Central),5,831383846,0.8358
