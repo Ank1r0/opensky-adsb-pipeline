@@ -1,0 +1,11 @@
+SHOW THIS FILE ON SCREEN:
+
+    scripts/data_processing/sql_pipeline.py
+
+WHY: this is the real "processing" artefact (Spark SQL) the rules ask to see.
+
+WHAT TO DO: open it, scroll once through the 5 SQL queries, then stop. ~5 seconds.
+
+WHAT TO SAY:
+"Here is real Spark SQL running five analytics queries over the cleaned data —
+sensor performance, signal quality, and sensor-type comparison."

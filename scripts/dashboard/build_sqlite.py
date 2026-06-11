@@ -61,12 +61,22 @@ def main() -> None:
     print(f"=== Building SQLite dashboard database ===\n")
     OUT.parent.mkdir(parents=True, exist_ok=True)
 
-    # Remove any previous file so the build is fully reproducible.
-    if OUT.exists():
-        OUT.unlink()
-
+    # Write IN PLACE — do not delete/recreate the file. Replacing the file
+    # changes its inode, which breaks any tool holding an open handle to it
+    # (e.g. a running Metabase container bind-mounted to this file), leaving
+    # the dashboard showing an empty database. Each table is replaced and any
+    # stale tables are dropped, so the rebuild stays fully reproducible while
+    # the file inode remains stable.
     conn = sqlite3.connect(str(OUT))
     try:
+        keep = {table for _, table in SOURCES}
+        cur = conn.cursor()
+        cur.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        for (existing,) in cur.fetchall():
+            if existing not in keep and not existing.startswith("sqlite_"):
+                cur.execute(f'DROP TABLE IF EXISTS "{existing}"')
+        conn.commit()
+
         for rel_path, table in SOURCES:
             src = ROOT / rel_path
             if not src.exists():
@@ -77,6 +87,7 @@ def main() -> None:
             print(f"  [ok]   {table:<25}  {len(df):>7,} rows  "
                   f"<- {rel_path}")
         conn.commit()
+        conn.execute("VACUUM")
     finally:
         conn.close()
 

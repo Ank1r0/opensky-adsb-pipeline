@@ -1,0 +1,13 @@
+SHOW THIS FILE ON SCREEN:
+
+    scripts/streaming/producer.py
+
+WHY: this is the real Kafka producer artefact the rules ask to see.
+
+WHAT TO DO: open it, scroll once, then stop. ~5 seconds.
+
+WHAT TO SAY:
+"And this is the Kafka producer that replays the cleaned data as a live stream,
+which the streaming job then processes in real time."
+
+(Optional 3rd file if you have time: scripts/graph/graph_mining.py — the PageRank graph job.)
