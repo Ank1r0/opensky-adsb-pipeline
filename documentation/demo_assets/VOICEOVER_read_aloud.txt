@@ -1,0 +1,159 @@
+================================================================
+  VOICEOVER SCRIPT — read this aloud while recording
+  Each [SHOW ...] line tells you what to put on screen.
+  Written in simple words. Pause briefly at each new image.
+  Target: about 6 minutes.
+================================================================
+
+
+------------------------------------------------------------
+  OPENING
+------------------------------------------------------------
+[SHOW: slide deck — title slide]
+
+Hello. This is my end-to-end Big Data project, built on real
+aircraft radio data from the OpenSky Network.
+
+Every aircraft constantly sends out a small radio message — where
+it is, how fast it goes, how high it flies. Ground stations around
+the world catch those messages. I took one day of that data —
+three hundred thousand raw messages — and cleaned it into about
+six hundred thousand usable rows, from two hundred eleven sensors
+and roughly fifty-seven thousand aircraft.
+
+
+------------------------------------------------------------
+  SECTION 1 — HOW IT ALL FITS TOGETHER
+------------------------------------------------------------
+[SHOW: 01_Pipeline_Architecture.png]
+
+Here is the whole project on one picture. The raw radio comes in,
+gets cleaned, then it is analysed, fed into machine learning,
+replayed as a live stream, turned into a network graph, and
+finally shown on a dashboard. Eight stages — and the important
+part is that it all runs from a single command.
+
+[SHOW: open main.py — scroll the 12 steps]
+
+This is that one command. Twelve stages, top to bottom, and it
+runs all of them in order.
+
+[SHOW: open scripts/data_processing/sql_pipeline.py — scroll once]
+
+These are real working pieces, not just words. This is Spark SQL,
+running five queries over the cleaned data.
+
+[SHOW: open scripts/streaming/producer.py — scroll once]
+
+And this is the live-stream producer that feeds the real-time part
+of the project.
+
+
+------------------------------------------------------------
+  SECTION 2 — WHAT THE MACHINE LEARNING FOUND
+------------------------------------------------------------
+[SHOW: 05_ML_Image_1_elbow_curve.png]
+
+Now the machine learning. One quick but important point first:
+every row is really sensor data — one sensor catching one signal —
+and the aircraft details are hidden inside an encoded code that I
+decode. That is why the learning focuses on the sensors. You cannot
+recommend a plane — there are fifty-seven thousand of them, each
+seen for only seconds — but you can recommend a sensor.
+
+So, first, I let the computer group the messages automatically.
+This simple "elbow" test showed me they fall into three natural
+groups.
+
+[SHOW: 06_ML_Image_2_clusters.png]
+
+Here are those three groups. Think of them as three flight
+profiles — like cruising versus climbing. The quality score is
+zero point two one — modest, but the groups are clearly separated
+and they make sense.
+
+[SHOW: 07_ML_Image_3_recommendations.png]
+
+Second, I built a recommender. For each area on the map it suggests
+the best sensors to cover it. About one in six of its top picks is
+a direct hit — which is strong for data this thin.
+
+
+------------------------------------------------------------
+  SECTION 3 — THE DASHBOARD  (the main part)
+------------------------------------------------------------
+[SHOW: switch to the live dashboard in the browser —
+       http://localhost:3000.  If it breaks, use 08_Dashboard_Overview.png]
+
+This is where everything comes together for a normal viewer — a
+business dashboard with six views, each built from a different
+stage of the project. Let me walk through them.
+
+[POINT TO: chart 1 — signal quality donut]
+Three-quarters of all messages arrive as weak signal. So coverage
+is the network's weak point.
+
+[POINT TO: chart 2 — signal vs volume]
+This compares the sensor types. Some are loud but few; others carry
+most of the volume.
+
+[POINT TO: chart 3 — cluster table]
+These are the three flight profiles in plain numbers.
+
+[POINT TO: chart 4 — streaming windows]
+Here is live traffic, grouped into thirty-second time buckets.
+
+[POINT TO: chart 5 — PageRank]
+These are the most-watched aircraft. The top one was picked up by
+thirty-eight different sensors at the same time.
+
+[POINT TO: chart 6 — sensor type comparison]
+And the bottom line for a manager: which hardware actually carries
+the network.
+
+[CLICK one bar → "See underlying records"]
+And every chart is interactive — one click drills into the raw rows
+behind it.
+
+
+------------------------------------------------------------
+  SECTION 4 — THREE THINGS A MANAGER CAN DO
+------------------------------------------------------------
+[SHOW: slide deck — business insights slide, OR just talk]
+
+From all of this, three clear takeaways.
+
+One: the network leans on just a few sensors — one of them hears
+six thousand aircraft, about twenty-one times the average — so the
+action is to protect those top sensors with monitoring and backup.
+
+Two: the smallest group of messages lines up with the weakest live
+signal — so turn that group into an automatic alert for problems.
+
+Three: most sensors form one big cluster, and thirty-one sit alone —
+so review those thirty-one: drop the useless ones, and keep the ones
+giving valuable edge coverage.
+
+
+------------------------------------------------------------
+  CLOSE
+------------------------------------------------------------
+[SHOW: slide deck — closing slide]
+
+About my goals — I started with five questions about the aircraft
+and the sensors. I fully answered three: I rebuilt flight paths, I
+grouped the flights into profiles, and I measured how reliable the
+sensor network is. Two of them — a live map and a flight-phase
+labeller — I did not finish, partly time, and partly because the
+data pulled me toward the sensor side.
+
+And I will be honest: on managing the cloud budget I failed — I
+spent money faster than I planned. But as an engineer I never
+stopped building, and I left a clean, simple project that someone
+else could easily pick up and take further.
+
+Thank you — I am happy to take any questions.
+
+================================================================
+  END  ·  approx 6 minutes
+================================================================

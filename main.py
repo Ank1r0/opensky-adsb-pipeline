@@ -34,6 +34,14 @@ import time
 import warnings
 from pathlib import Path
 
+# Force UTF-8 stdout/stderr so Unicode glyphs (✓, →, etc.) in step output do
+# not crash on Windows when the console or a redirect uses cp1252.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 # Silence PySpark's Arrow-conversion deprecation noise (harmless library-level
 # Pandas4Warning emitted during DataFrame <-> pandas conversion in the EDA /
 # SQL steps). The warning originates in a pandas frame, so we match it by

@@ -1,0 +1,12 @@
+SHOW THIS FILE ON SCREEN:
+
+    main.py   (in the project root)
+
+WHY: it proves the whole pipeline runs from one command.
+
+WHAT TO DO: open it, scroll slowly through the 12 numbered steps
+(Step 1 ... Step 12), then stop. ~5 seconds.
+
+WHAT TO SAY:
+"Everything you just saw in the diagram runs from this one file —
+twelve stages, one command: python main.py."
