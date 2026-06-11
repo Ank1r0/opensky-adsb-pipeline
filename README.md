@@ -6,7 +6,7 @@
 
 ## 1. Project Overview
 
-This project takes raw Mode S / ADS-B transponder messages collected by the **OpenSky Network** and runs them through a complete Big Data lifecycle: acquisition, cloud storage, distributed cleaning, SQL analytics, feature engineering, machine learning (clustering and recommendation), real-time streaming, graph mining, and an interactive BI dashboard.
+This project takes raw Mode S / ADS-B transponder messages collected by the **OpenSky Network** and runs them through a complete Big Data lifecycle: acquisition, cloud storage, distributed cleaning, SQL analytics, feature engineering, machine learning (clustering and recommendation), **simulated** streaming (the cleaned data is replayed through Kafka), graph mining, and an interactive BI dashboard.
 
 The dataset is a 300,000-row sample of a short snapshot of global ADS-B traffic (9 January 2017, 16:00 UTC). After decoding and cleaning it yields **196,648 message-level rows** across **187 active ground sensors** and **~21,000 aircraft**. (A larger 1M-record sample was also used at times, producing ~600K cleaned rows; the committed, reproducible pipeline uses the 300K sample.)
 
@@ -165,8 +165,8 @@ This table is deliberately honest about that.
 
 | # | Original question | Status | Reality |
 |---|-------------------|--------|---------|
-| 1 | Reconstruct full flight paths from raw messages | ◐ Partial / simplified | ~1,324 aircraft were decoded (Task 03), but the sample spans only a few seconds — on a map these are **scattered points, not full flight paths**. |
-| 2 | What does air traffic look like over a region/time window | ◐ Partial | Temporal and window aggregations exist (Tasks 05, 10); no interactive map, and the window is sub-second-scale. |
+| 1 | Reconstruct full flight paths from raw messages | ◐ Partial / simplified | ~1,324 aircraft had a reconstructable trajectory (Task 03), but the sample spans only ~4 seconds — on a map these are **scattered points, not full flight paths**. |
+| 2 | What does air traffic look like over a region/time window | ◐ Partial | Temporal and window aggregations exist (Tasks 05, 10); no interactive map, and the captured window is only ~4 seconds. |
 | 3 | Which aircraft are climbing, cruising, or descending | ✗ Not solved | K-Means (Task 07) was used to **satisfy the clustering requirement**; it groups by signal/altitude/message-type and does **not** classify flight phase. `is_ascending`/`is_descending` features exist (Task 06) as a starting point only. |
 | 4 | How reliable is the sensor network | ✅ Delivered | The project's real focus — signal quality, coverage, PageRank, communities, dashboard (Tasks 05, 11, 12). |
 | 5 | Detect anomalous flight behaviour | ◐ Partial / foundation | Signal-quality flagging is in place; meaningful steep-descent anomaly detection is **not** delivered on a few-second snapshot — prepared as a foundation only. |
