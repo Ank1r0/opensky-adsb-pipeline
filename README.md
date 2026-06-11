@@ -12,6 +12,11 @@ The dataset is a 300,000-row sample of a short snapshot of global ADS-B traffic 
 
 The analysis evolved from an aircraft-centric framing (trajectory reconstruction) toward a **sensor-network reliability** focus, because the course tasks (Spark SQL, clustering, streaming windows, PageRank, BI) align most naturally with the dense numeric sensor metadata. See Section 6 for how the original research questions map to delivered results.
 
+> ### ⚠️ Note on sample sizes (please read first)
+> Different tasks in this project were run on **different sample sizes — roughly 200,000 to 600,000 cleaned rows** — depending on the task. This was a deliberate, practical choice: a full run on the larger sample takes ~40 minutes on the available hardware, which was not feasible to repeat for every iteration alongside coursework and other subjects.
+>
+> **The underlying dataset and pipeline are identical in every case** — only the number of input rows differs (the 300K-record sample cleans to ~196,648 rows; the 1M-record sample cleans to ~621,440 rows). As a result, some task reports (06, 07, 08, 10, 11) quote the larger ~621,440-row figures, while this README, the dashboard, and the final-demo materials quote the reproducible 300K-sample figures (~196,648 rows) that `python main.py` produces by default. The numbers scale proportionally; the methods, code, and conclusions do not change.
+
 ---
 
 ## 2. Quick Start
